@@ -1,0 +1,13 @@
+# macOS / Windows / IDE cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# editor / OS scratch
+*~
+.~lock.*
+
+# nothing to build — everything in this repo is the site

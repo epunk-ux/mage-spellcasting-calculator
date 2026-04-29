@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mage Spellcasting Calculator</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+SC:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>Mage Spellcasting Calculator</h1>
+    <div class="char-controls">
+      <label for="character-select" class="visually-hidden">Character</label>
+      <select id="character-select"></select>
+      <button id="refresh-chars" type="button" title="Re-read characters from storage">↻</button>
+      <button id="import-json" type="button" title="Import character JSON exported from the character-sheets app">Import</button>
+      <input type="file" id="import-file" accept="application/json" hidden>
+      <span class="separator"></span>
+      <button id="theme-toggle" type="button" title="Toggle theme">◐</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="hero-path" id="hero-path">No character</div>
+      <div class="hero-name" id="hero-name"></div>
+    </div>
+    <div class="hero-stats" id="hero-stats"></div>
+  </div>
+</section>
+
+<main class="sheet">
+
+  <!-- ===== Spell setup ===== -->
+  <section class="page">
+    <h2 class="page-title">Spell</h2>
+
+    <fieldset>
+      <legend>Setup</legend>
+      <div class="grid-2">
+        <label class="full">Spell name (optional)<input type="text" id="spell-name" placeholder="e.g. Veiling Aegis"></label>
+      </div>
+
+      <div class="grid-3">
+        <label>Practice
+          <select id="practice">
+            <option value="1">1 — Compelling / Knowing / Unveiling</option>
+            <option value="2">2 — Ruling / Shielding / Veiling</option>
+            <option value="3">3 — Fraying / Perfecting / Weaving</option>
+            <option value="4">4 — Patterning / Unraveling</option>
+            <option value="5">5 — Making / Unmaking</option>
+          </select>
+        </label>
+
+        <label>Primary Arcanum
+          <select id="primary-arcanum"></select>
+        </label>
+
+        <label>Casting method
+          <select id="casting-method">
+            <option value="improvised">Improvised</option>
+            <option value="rote">Rote</option>
+            <option value="praxis">Praxis</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid-3">
+        <label>Active spells over limit
+          <input type="number" id="active-over" min="0" value="0">
+        </label>
+        <label>Combined spell? (extra Arcana)
+          <input type="text" id="combined-arcana" placeholder="e.g. Fate, Time">
+        </label>
+        <label class="checkline"><input type="checkbox" id="caster-inured"> Caster is inured to spell</label>
+      </div>
+
+      <p class="hint" id="arcanum-hint"></p>
+    </fieldset>
+  </section>
+
+  <!-- ===== Spell Factors ===== -->
+  <section class="page">
+    <h2 class="page-title">Spell Factors</h2>
+    <p class="hint">Primary factor's first level (Highest Arcanum) is free; further levels apply standard penalties. Non-primary factors start at level 1 with no penalty. Switching to Advanced costs +1 Reach.</p>
+    <div class="factors-grid" id="factors-grid"></div>
+  </section>
+
+  <!-- ===== Yantras ===== -->
+  <section class="page">
+    <h2 class="page-title">Yantras</h2>
+    <p class="hint" id="yantra-hint"></p>
+    <div class="yantra-grid" id="yantra-grid"></div>
+  </section>
+
+  <!-- ===== Other modifiers ===== -->
+  <section class="page">
+    <h2 class="page-title">Other Modifiers</h2>
+
+    <fieldset>
+      <legend>Spell pool</legend>
+      <div class="grid-3">
+        <label class="checkline"><input type="checkbox" id="willpower"> Spend Willpower (+3 dice)</label>
+        <label>Teamwork dice<input type="number" id="teamwork" min="0" value="0"></label>
+        <label>Mana spent (any reason)<input type="number" id="mana-spent" min="0" value="0"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Paradox</legend>
+      <div class="grid-3">
+        <label class="checkline"><input type="checkbox" id="paradox-sleeper"> Sleeper(s) witness obvious magic</label>
+        <label>Sleeper crowd
+          <select id="sleeper-crowd">
+            <option value="none">— none —</option>
+            <option value="few">Few (9-again)</option>
+            <option value="group">Large group (8-again)</option>
+            <option value="crowd">Full crowd (Rote action)</option>
+          </select>
+        </label>
+        <label>Prior Paradox rolls this scene<input type="number" id="paradox-prior" min="0" value="0"></label>
+      </div>
+      <div class="grid-3">
+        <label class="checkline"><input type="checkbox" id="paradox-tool"> Using Dedicated Magical Tool (-2)</label>
+        <label>Mana spent vs. Paradox (-1 each)<input type="number" id="paradox-mana" min="0" value="0"></label>
+        <label>Extra Reach (manual override)
+          <input type="number" id="extra-reach" min="0" value="0" title="Add Reach beyond what the factors above use (e.g. for Sympathetic Range, Conditional Duration, etc.)">
+        </label>
+      </div>
+      <div class="grid-3">
+        <label class="checkline"><input type="checkbox" id="sympathetic-range"> Sympathetic Range (+1 Reach, +1 Mana)</label>
+        <label class="checkline"><input type="checkbox" id="conditional-duration"> Conditional Duration (+1 Mana)</label>
+        <label>Withstand rating
+          <input type="number" id="withstand" min="0" value="0" title="Subject's Attribute / Rank / connection strength. Subtracted from your spellcasting roll if the spell is Withstood.">
+        </label>
+      </div>
+    </fieldset>
+  </section>
+
+  <!-- ===== Result ===== -->
+  <section class="page result-panel">
+    <h2 class="page-title">Result</h2>
+
+    <div class="result-grid">
+      <div class="result-card">
+        <div class="result-label">Spellcasting Pool</div>
+        <div class="result-value big" id="r-pool">0</div>
+        <div class="result-detail" id="r-pool-detail"></div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-label">Mana</div>
+        <div class="result-value" id="r-mana">0</div>
+        <div class="result-detail" id="r-mana-detail"></div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-label">Reach</div>
+        <div class="result-value" id="r-reach">0 / 0</div>
+        <div class="result-detail" id="r-reach-detail"></div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-label">Paradox Dice</div>
+        <div class="result-value" id="r-paradox">0</div>
+        <div class="result-detail" id="r-paradox-detail"></div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-label">Casting Time</div>
+        <div class="result-value" id="r-time">1 turn</div>
+        <div class="result-detail" id="r-time-detail"></div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-label">Yantras</div>
+        <div class="result-value" id="r-yantras">0 / 0</div>
+        <div class="result-detail" id="r-yantras-detail"></div>
+      </div>
+    </div>
+
+    <div id="warnings" class="warnings"></div>
+
+    <fieldset class="roller">
+      <legend>Roll</legend>
+      <div class="roller-row">
+        <button id="roll-spell" type="button" class="big-btn">Roll Spellcasting</button>
+        <button id="roll-paradox" type="button">Roll Paradox</button>
+        <button id="clear-rolls" type="button" class="ghost">Clear</button>
+      </div>
+      <div class="roll-output" id="roll-output"></div>
+    </fieldset>
+  </section>
+</main>
+
+<footer class="footbar">
+  <span>Mage: The Awakening 2nd Edition · spellcasting helper · <a href="../mage-character-sheets/">character sheets</a></span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
